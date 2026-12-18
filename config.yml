@@ -4,6 +4,8 @@
 
 default:
   projeto: "commodity-flow-survey"
+  semente: 2026
+  k_folds: 10
   caminhos:
     raw: "data/raw/cfs_2022_pums.csv"
     base_tratada: "data/processed/cfs_tratada.duckdb"

@@ -1,0 +1,168 @@
+## Valor típico de uma remessa (regressão linear)
+
+```{r}
+#| label: lin-setup
+#| include: false
+#| echo: false
+#| warning: false
+if (!exists("lin")) {
+  lin <- readRDS(here::here("lin_temp.rds"))
+}
+
+if (!exists("cfg")) {
+  cfg <- list(k_folds = 10, semente = 2026)
+}
+if (!exists("n_fmt")) {
+  n_fmt <- function(x, casas = 0) {
+    formatC(x, format = "f", digits = casas, big.mark = ".", decimal.mark = ",")
+  }
+}
+
+if (!exists("graficos_linear")) {
+  source(here::here("R", "20-linear.R"))
+}
+if (!exists("COR")) {
+  COR <- c(marinho = "#1B365D", laranja = "#E07A2E", secundario = "#7F8C8D", rotulo = "#95A5A6")
+}
+if (!exists("tema_cfs")) {
+  tema_cfs <- function() ggplot2::theme_minimal()
+}
+if (!exists("rotulos_cfs")) {
+  rotulos_cfs <- function(titulo, sub, rodape, x = NULL, y = NULL, ...) {
+    ggplot2::labs(title = titulo, subtitle = sub, caption = rodape, x = x, y = y)
+  }
+}
+
+
+# Auxiliar para pegar uma linha de lin$coeficientes e formatar % e IC 95%
+coef_linha <- function(termo, fator_log = 1) {
+  d <- dplyr::filter(lin$coeficientes, term == termo)
+  if (fator_log == 1) {
+    est <- d$pct
+    inf <- d$pct_inf
+    sup <- d$pct_sup
+  } else {
+    est <- 100 * (exp(d$estimate * fator_log) - 1)
+    inf <- 100 * (exp(d$conf.low * fator_log) - 1)
+    sup <- 100 * (exp(d$conf.high * fator_log) - 1)
+  }
+  list(est = est, inf = inf, sup = sup)
+}
+
+fmt_dir <- function(x) {
+  if (x >= 0) "maior" else "menor"
+}
+
+fmt_pct_abs <- function(x) {
+  n_fmt(abs(x), 1)
+}
+
+c_dist <- coef_linha("ln_dist", log(2))
+c_aereo <- coef_linha("modalAéreo")
+c_encomenda <- coef_linha("modalEncomenda")
+c_temp <- coef_linha("temperaturaSim")
+c_perig <- coef_linha("perigosaSim")
+
+cv_escolhido <- dplyr::filter(lin$cv, modelo == lin$escolhido)
+```
+
+Peso, modal e setor explicam `r n_fmt(100 * lin$ajuste$r2, 0)`% da variação do valor das remessas; em remessas novas, o modelo erra o valor por um fator de cerca de `r n_fmt(lin$teste$fator, 1)`, para mais ou para menos.
+
+### Escolha do modelo por validação cruzada
+
+Para selecionar o modelo sem tocar na base de teste, comparamos quatro especificações por validação cruzada em `r cfg$k_folds` partições, usando exatamente os mesmos *folds* para todos os candidatos. A @tbl-lin-cv mostra o erro médio (RMSE) e o erro-padrão de cada modelo.
+
+```{r}
+#| label: tbl-lin-cv
+#| tbl-cap: "Comparação dos modelos candidatos por validação cruzada (RMSE em escala log)"
+#| echo: false
+#| warning: false
+
+lin$cv |>
+  dplyr::transmute(
+    Modelo = dplyr::case_match(
+      modelo,
+      "nulo" ~ "Nulo (apenas média)",
+      "inicial" ~ "Inicial (peso, modal e setor)",
+      "ampliado" ~ "Ampliado (+ distância, perigosa e temperatura)",
+      "modificado" ~ "Modificado (ampliado + interação peso × setor)"
+    ),
+    `RMSE médio` = n_fmt(rmse_medio, 4),
+    `Erro-padrão` = n_fmt(rmse_ep, 4)
+  ) |>
+  knitr::kable()
+```
+
+Pela regra de um erro-padrão, o modelo escolhido foi o **`r lin$escolhido`** (RMSE médio de `r n_fmt(cv_escolhido$rmse_medio, 4)` ± `r n_fmt(cv_escolhido$rmse_ep, 4)`), por apresentar o menor erro ou ser o mais simples dentro de um erro-padrão do melhor candidato.
+
+### Principais associações com o valor típico
+
+A @tbl-lin-coef reúne os coeficientes de maior interesse operacional, já convertidos para variação percentual no valor típico (mediana na escala de dólares) com intervalo de confiança de 95%. A tabela completa com todos os termos está no Apêndice C.
+
+```{r}
+#| label: tbl-lin-coef
+#| tbl-cap: "Principais características associadas ao valor típico da remessa (IC 95%)"
+#| echo: false
+#| warning: false
+
+lin_tab_coef <- tibble::tibble(
+  Característica = c(
+    "Distância dobrada (ln(distância))",
+    "Modal aéreo (vs. caminhão)",
+    "Modal encomenda (vs. caminhão)",
+    "Temperatura controlada (vs. não)",
+    "Carga perigosa (vs. não)"
+  ),
+  `Diferença (%)` = c(
+    n_fmt(c_dist$est, 1),
+    n_fmt(c_aereo$est, 1),
+    n_fmt(c_encomenda$est, 1),
+    n_fmt(c_temp$est, 1),
+    n_fmt(c_perig$est, 1)
+  ),
+  `IC 95%` = c(
+    sprintf("%s%% a %s%%", n_fmt(c_dist$inf, 1), n_fmt(c_dist$sup, 1)),
+    sprintf("%s%% a %s%%", n_fmt(c_aereo$inf, 1), n_fmt(c_aereo$sup, 1)),
+    sprintf("%s%% a %s%%", n_fmt(c_encomenda$inf, 1), n_fmt(c_encomenda$sup, 1)),
+    sprintf("%s%% a %s%%", n_fmt(c_temp$inf, 1), n_fmt(c_temp$sup, 1)),
+    sprintf("%s%% a %s%%", n_fmt(c_perig$inf, 1), n_fmt(c_perig$sup, 1))
+  )
+)
+
+knitr::kable(lin_tab_coef)
+```
+
+Como a associação entre peso e valor pode variar conforme a atividade econômica de quem envia, a @fig-lin-peso apresenta a diferença no valor típico associada a remessas com o dobro do peso em cada setor, mantidas as demais características.
+
+```{r}
+#| label: fig-lin-peso
+#| fig-cap: "Diferença no valor típico associada ao dobro do peso, por setor (IC 95%)"
+#| echo: false
+#| warning: false
+
+graficos_linear(lin)$peso_setor
+```
+
+Lendo os demais coeficientes separadamente, mantendo o resto constante:
+
+* **Distância:** entre remessas do mesmo setor, modal e peso, as que percorrem o dobro da distância têm valor típico `r fmt_pct_abs(c_dist$est)`% `r fmt_dir(c_dist$est)` (IC 95%: `r n_fmt(c_dist$inf, 1)`% a `r n_fmt(c_dist$sup, 1)`%).
+* **Modal aéreo:** remessas aéreas estão associadas a um valor típico `r fmt_pct_abs(c_aereo$est)`% `r fmt_dir(c_aereo$est)` que as de caminhão com o mesmo peso, setor e distância (IC 95%: `r n_fmt(c_aereo$inf, 1)`% a `r n_fmt(c_aereo$sup, 1)`%).
+* **Encomenda:** remessas via encomenda estão associadas a um valor típico `r fmt_pct_abs(c_encomenda$est)`% `r fmt_dir(c_encomenda$est)` que as de caminhão com o mesmo peso, setor e distância (IC 95%: `r n_fmt(c_encomenda$inf, 1)`% a `r n_fmt(c_encomenda$sup, 1)`%).
+* **Temperatura controlada:** remessas com temperatura controlada têm valor típico `r fmt_pct_abs(c_temp$est)`% `r fmt_dir(c_temp$est)` que as demais, mantido o resto (IC 95%: `r n_fmt(c_temp$inf, 1)`% a `r n_fmt(c_temp$sup, 1)`%).
+* **Carga perigosa:** remessas sinalizadas como carga perigosa têm valor típico `r fmt_pct_abs(c_perig$est)`% `r fmt_dir(c_perig$est)` que as não perigosas, mantido o resto (IC 95%: `r n_fmt(c_perig$inf, 1)`% a `r n_fmt(c_perig$sup, 1)`%).
+
+*Esses valores descrevem associações estatísticas na amostra observada, e não relações de causa.*
+
+### Qualidade do ajuste e erro em remessas novas
+
+No conjunto de treino (`r n_fmt(lin$ajuste$n, 0)` remessas), o modelo explica `r n_fmt(100 * lin$ajuste$r2, 1)`% da variação em ln(valor), com R² ajustado de `r n_fmt(lin$ajuste$r2_ajustado, 3)` e erro-padrão residual (RSE) de `r n_fmt(lin$ajuste$rse, 3)`. O diagnóstico indica `r n_fmt(lin$diagnostico_resumo$studentizado_3, 0)` observações com resíduo studentizado acima de 3 em valor absoluto e curtose de `r n_fmt(lin$diagnostico_resumo$curtose, 2)`, sinalizando caudas mais pesadas que a normal. Os gráficos completos de diagnóstico, a análise de colinearidade (GVIF) e as observações mais influentes estão detalhados no Apêndice C.
+
+```{r}
+#| label: avaliacao-final
+#| include: false
+
+# Os resultados do teste abaixo foram calculados uma única vez em calcular_linear()
+res_teste <- lin$teste
+```
+
+Na avaliação final com o conjunto de teste, o RMSE foi de `r n_fmt(res_teste$rmse_teste, 4)` (próximo ao da validação cruzada, de `r n_fmt(cv_escolhido$rmse_medio, 4)`, indicando que o modelo não decorou o treino), frente a `r n_fmt(res_teste$rmse_nulo, 4)` do modelo nulo que prevê apenas a média. Em termos práticos para o negócio, em remessas que o modelo não viu, o valor real costuma ficar entre o previsto dividido por `r n_fmt(res_teste$fator, 1)` e o previsto multiplicado por `r n_fmt(res_teste$fator, 1)` — faixa que cobre `r n_fmt(res_teste$pct_dentro, 1)`% das remessas do teste. Por exemplo, uma previsão de US\$ 1.000 corresponde tipicamente a algo entre US\$ `r n_fmt(1000 / res_teste$fator, 0)` e US\$ `r n_fmt(1000 * res_teste$fator, 0)`. Sem o modelo, usando apenas a média geral, o fator de erro seria de `r n_fmt(res_teste$fator_nulo, 1)`.

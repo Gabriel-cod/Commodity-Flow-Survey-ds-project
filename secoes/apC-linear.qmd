@@ -1,0 +1,159 @@
+## Apêndice C — Diagnóstico da regressão linear
+```{r}
+#| label: apc-setup-temp
+#| include: false
+
+if (!exists("lin")) {
+  lin <- readRDS(here::here("lin_temp.rds"))
+}
+if (!exists("n_fmt")) {
+  n_fmt <- function(x, casas = 0) {
+    formatC(x, format = "f", digits = casas, big.mark = ".", decimal.mark = ",")
+  }
+}
+if (!exists("graficos_linear")) {
+  source(here::here("R", "20-linear.R"))
+}
+if (!exists("COR")) {
+  COR <- c(marinho = "#1B365D", laranja = "#E07A2E", secundario = "#7F8C8D", rotulo = "#95A5A6")
+}
+if (!exists("tema_cfs")) {
+  tema_cfs <- function() ggplot2::theme_minimal()
+}
+if (!exists("rotulos_cfs")) {
+  rotulos_cfs <- function(titulo, sub, rodape, x = NULL, y = NULL, ...) {
+    ggplot2::labs(title = titulo, subtitle = sub, caption = rodape, x = x, y = y)
+  }
+}
+```
+
+
+Este apêndice reúne a tabela completa de coeficientes, a avaliação de colinearidade (GVIF) e os gráficos de diagnóstico do modelo selecionado (`r lin$escolhido`), ajustado no conjunto de treino (`r n_fmt(lin$ajuste$n, 0)` remessas).
+
+### Tabela completa de coeficientes
+
+A @tbl-lin-coef-completa apresenta todos os termos do modelo na escala logarítmica e convertidos para diferença percentual no valor típico (com IC 95%).
+
+```{r}
+#| label: tbl-lin-coef-completa
+#| tbl-cap: "Coeficientes completos do modelo linear selecionado (IC 95%)"
+#| echo: false
+#| warning: false
+
+lin$coeficientes |>
+  dplyr::transmute(
+    Termo = rotulo,
+    Estimativa = n_fmt(estimate, 4),
+    `Erro-padrão` = n_fmt(std.error, 4),
+    `Diferença (%)` = n_fmt(pct, 1),
+    `IC 95% (%)` = sprintf("%s a %s", n_fmt(pct_inf, 1), n_fmt(pct_sup, 1)),
+    `p-valor` = format.pval(p.value, digits = 3, eps = 0.001)
+  ) |>
+  knitr::kable()
+```
+
+### Colinearidade (GVIF)
+
+A @tbl-lin-gvif reporta o Fator de Inflação da Variância Generalizado (GVIF) e sua versão ajustada $\text{GVIF}^{1/(2\,\text{gl})}$, comparável à raiz do VIF de um preditor numérico.
+
+```{r}
+#| label: tbl-lin-gvif
+#| tbl-cap: "Colinearidade entre preditores (GVIF e GVIF ajustado)"
+#| echo: false
+#| warning: false
+
+lin$gvif |>
+  dplyr::transmute(
+    Preditor = preditor,
+    gl = gl,
+    GVIF = n_fmt(gvif, 3),
+    `GVIF ajustado` = n_fmt(gvif_ajustado, 3)
+  ) |>
+  knitr::kable()
+```
+
+### Gráficos de diagnóstico dos resíduos
+
+Os gráficos da @fig-lin-residuos à @fig-lin-alavancagem permitem verificar linearidade, homocedasticidade, normalidade dos resíduos e presença de observações com alta alavancagem ou influência.
+
+```{r}
+#| label: fig-lin-diag-prep
+#| include: false
+
+g_lin <- graficos_linear(lin)
+```
+
+```{r}
+#| label: fig-lin-residuos
+#| fig-cap: "Resíduos versus valores ajustados (média em 20 faixas em laranja)"
+#| echo: false
+#| warning: false
+
+g_lin$residuos
+```
+
+```{r}
+#| label: fig-lin-escala
+#| fig-cap: "Gráfico de escala-locação dos resíduos padronizados"
+#| echo: false
+#| warning: false
+
+g_lin$escala_locacao
+```
+
+```{r}
+#| label: fig-lin-qq
+#| fig-cap: "QQ normal dos resíduos padronizados (2.000 quantis)"
+#| echo: false
+#| warning: false
+
+g_lin$qq
+```
+
+```{r}
+#| label: fig-lin-alavancagem
+#| fig-cap: "Alavancagem versus resíduo studentizado"
+#| echo: false
+#| warning: false
+
+g_lin$alavancagem
+```
+
+### Resumo de observações atípicas e influentes
+
+A @tbl-lin-influentes resume as contagens de diagnóstico no treino. Foram identificadas `r n_fmt(lin$diagnostico_resumo$studentizado_3, 0)` remessas com $|r_i| > 3$, `r n_fmt(lin$diagnostico_resumo$alavancagem_3x, 0)` com alavancagem acima de $3(p+1)/n$ e `r n_fmt(lin$diagnostico_resumo$cook_4n, 0)` com distância de Cook acima de $4/n$ (máximo de `r n_fmt(lin$diagnostico_resumo$cook_max, 4)`).
+
+```{r}
+#| label: tbl-lin-influentes
+#| tbl-cap: "Resumo quantitativo do diagnóstico no conjunto de treino"
+#| echo: false
+#| warning: false
+
+d_res <- lin$diagnostico_resumo
+
+tibble::tibble(
+  Métrica = c(
+    "Observações no treino (n)",
+    "Alavancagem média (p+1)/n",
+    "|Resíduo studentizado| > 3",
+    "Alavancagem > 3·(p+1)/n",
+    "Alavancagem máxima",
+    "Distância de Cook > 4/n",
+    "Distância de Cook máxima",
+    "Assimetria dos resíduos",
+    "Curtose dos resíduos"
+  ),
+  Valor = c(
+    n_fmt(d_res$n, 0),
+    n_fmt(d_res$alavancagem_media, 6),
+    n_fmt(d_res$studentizado_3, 0),
+    n_fmt(d_res$alavancagem_3x, 0),
+    n_fmt(d_res$alavancagem_max, 4),
+    n_fmt(d_res$cook_4n, 0),
+    n_fmt(d_res$cook_max, 4),
+    n_fmt(d_res$assimetria, 3),
+    n_fmt(d_res$curtose, 3)
+  )
+) |>
+  knitr::kable()
+```
