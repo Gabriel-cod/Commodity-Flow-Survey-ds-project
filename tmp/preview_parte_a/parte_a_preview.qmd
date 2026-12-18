@@ -1,0 +1,63 @@
+---
+title: "Prévia — Parte A (Seções 2 a 4)"
+format:
+  typst:
+    papersize: a4
+    fig-width: 6.5
+    fig-height: 3.6
+    fig-dpi: 200
+    fig-format: png
+execute:
+  echo: false
+  warning: false
+  message: false
+knitr:
+  opts_chunk:
+    dev: "ragg_png"
+---
+
+```{r}
+#| label: setup
+# Casca de PREVIA, fora do projeto. Repete o setup de reports/checkin3.qmd.
+suppressMessages(source(here::here("scripts", "00_setup.R")))
+source(here::here("scripts", "02_trata_base.R"))
+source(here::here("scripts", "25_resultados_checkin3.R"))
+source(here::here("scripts", "22_parte_a_linear.R"))
+source(here::here("scripts", "23_parte_b1_logistica_simples.R"))
+registrar_fontes_cfs()
+
+base <- suppressMessages(obter_base_tratada(pipeline = FALSE))
+res <- obter_resultados_checkin3(base)
+fechar_base(base)
+
+bm <- res$base_modelagem
+a <- res$parte_a
+ga <- graficos_parte_a(a, bm)
+b1 <- res$parte_b1
+gb1 <- graficos_parte_b1(b1, bm)
+
+num <- function(x, d = 2) n_fmt(x, d)
+pct1 <- function(x, d = 1) paste0(n_fmt(x, d), "%")
+usd <- function(x) paste0("US\\$ ", n_fmt(x))
+ajuste <- function(modelo, coluna) a$ajuste[[coluna]][a$ajuste$modelo == modelo]
+coef_a <- function(termo, modelo = "ampliado", coluna = "estimate") {
+  x <- a$coeficientes
+  x[[coluna]][x$modelo == modelo & x$term == termo]
+}
+diag_a <- function(coluna, modelo = "ampliado") a$diagnostico_resumo[[coluna]][a$diagnostico_resumo$modelo == modelo]
+parte <- function(nome, coluna) bm$resumo[[coluna]][bm$resumo$parte == nome]
+perfil <- function(i, coluna) a$perfis[[coluna]][i]
+coef_b1 <- function(termo, coluna = "estimate") b1$coeficientes[[coluna]][b1$coeficientes$term == termo]
+evento_b1 <- function(nome, coluna = "pct_sim") b1$evento[[coluna]][b1$evento$parte == nome]
+dobra_b1 <- function(i, coluna) b1$dobra[[coluna]][i]
+faixa_b1 <- function(rotulo, coluna) b1$faixas[[coluna]][b1$faixas$faixa == rotulo]
+pesada_b1 <- function(faixa, modal) b1$pesadas$pct[b1$pesadas$faixa == faixa & b1$pesadas$modal == modal]
+
+typst <- function(...) knitr::asis_output(paste0("\n```{=typst}\n", paste0(...), "\n```\n"))
+numero <- function(valor, rotulo, destaque = FALSE) {
+  sprintf('numero([%s], [%s]%s)', valor, rotulo, if (destaque) ", destaque: true" else "")
+}
+em_construcao <- function() typst('#etiqueta("Em construção", tipo: "atencao")')
+```
+
+{{< include /home/gustavobarco/Documentos/projetos_gu/Commodity-Flow-Survey-ds-project/reports/checkin3/_2_parte_a.qmd >}}
