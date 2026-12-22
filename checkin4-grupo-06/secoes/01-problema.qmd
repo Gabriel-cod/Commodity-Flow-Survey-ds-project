@@ -1,0 +1,21 @@
+# Seção 1 — Problema do cliente
+
+**A RotaCerta precisa decidir a quem oferecer frete rodoviário e quanto cobrar de seguro, antes de conhecer todos os detalhes da carga.** As duas decisões dependem de informações que costumam chegar tarde: o meio de transporte que o remetente vai usar e o valor do que está sendo enviado.
+
+A empresa vende frete e armazenagem. Hoje, sem uma regra, ela pode errar de dois jeitos:
+
+- **Oferecer caminhão a quem não vai usar.** Gasta esforço comercial e reserva veículo sem necessidade.
+- **Não oferecer a quem usaria.** Perde a venda do frete para um concorrente.
+
+No seguro, o problema é parecido. Quem subestima o valor da carga cobra pouco pelo risco que assume, e quem superestima perde o cliente.
+
+## As duas perguntas
+
+1. **Quanto vale, tipicamente, uma remessa com certas características?** A resposta ajuda a planejar a cobertura de seguro.
+2. **Qual é a probabilidade de uma remessa ir de caminhão?** A resposta ajuda a decidir onde oferecer frete e quanta frota reservar.
+
+No início do projeto, as perguntas eram sobre os fluxos de carga entre regiões, a dependência entre elas e a escolha do meio de transporte. A exploração mostrou que as decisões do cliente são tomadas remessa a remessa, e por isso ficamos com a escolha do caminhão e acrescentamos o valor da carga.
+
+## O que seria um bom resultado
+
+Um modelo só ajuda se for melhor do que a alternativa simples. Por isso, cada resultado deste relatório aparece ao lado de uma régua: o erro de quem prevê sempre a média, no caso do valor, e o custo de oferecer caminhão a todas as remessas, no caso do frete.

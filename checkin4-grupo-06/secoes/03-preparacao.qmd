@@ -1,0 +1,28 @@
+# Seção 3 — Preparação
+
+**Aproveitamos `r .pct(n_populacao / n_total, 1)` das remessas do arquivo e, delas, sorteamos `r n_fmt(cfg$tamanho_amostra)` para construir e testar os modelos.** As que ficaram de fora não tinham a mercadoria ou o meio de transporte identificados. Nenhuma saiu por falta de valor, peso ou distância (@tbl-fluxo).
+
+```{r}
+#| label: tbl-fluxo
+#| tbl-cap: "Quase toda a base foi aproveitada antes do sorteio"
+dados$fluxo |>
+  dplyr::transmute(Etapa = etapa, `Remessas retiradas` = n_fmt(fora), `Remessas restantes` = n_fmt(restam)) |>
+  knitr::kable(align = "lrr")
+```
+
+O sorteio usou uma semente fixa, e por isso qualquer pessoa que refaça o processo chega às mesmas remessas. Elas foram divididas em dois grupos, com a mesma proporção de caminhão em cada um:
+
+- **Treino:** `r n_fmt(n_treino)` remessas, usadas para construir e escolher os modelos.
+- **Teste:** `r n_fmt(n_teste)` remessas, guardadas para medir o erro no fim. Não participaram da construção nem da escolha dos modelos.
+
+## Escolhas que mudam a leitura dos resultados
+
+- **Valor, peso e distância entram em logaritmo.** Poucas remessas são enormes e a maioria é pequena. O logaritmo permite falar em "o dobro do peso", o que faz sentido tanto para um pacote quanto para uma carreta. O "valor típico" deste relatório é o valor previsto nessa escala e convertido de volta para dólares.
+- **Caminhão é o próprio ou o contratado.** A retirada feita pelo cliente conta como "não", porque o veículo é dele e a pesquisa não diz qual é.
+- **Meios raros foram agrupados.** Ferrovia, hidrovia, duto e outros formam um só grupo, porque separados teriam poucas remessas na amostra.
+- **A comparação é sempre com o caso mais comum:** o comércio atacadista, entre os setores, e o caminhão, entre os meios de transporte.
+- **Os modelos não usam o fator de ponderação.** Eles descrevem as remessas do arquivo, não o total do país. A Seção 4 mostra os dois retratos.
+
+## O que o Census alterou antes de publicar
+
+Para proteger quem respondeu, o Census modificou os dados de propósito [@cfs2022guia]. Valor e peso receberam um ruído aleatório, e valor, peso e distância foram arredondados. Valores acima de US\$ 30 milhões foram cortados nesse limite. Em cerca de 100 mil remessas, a origem ou a mercadoria aparece só de forma agrupada. Essas mudanças não podem ser desfeitas, e a Seção 6 trata do que elas limitam.

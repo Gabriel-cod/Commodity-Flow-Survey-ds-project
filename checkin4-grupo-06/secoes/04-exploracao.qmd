@@ -1,0 +1,44 @@
+# Seção 4 — O que os dados mostram
+
+**O caminhão domina as remessas de peso intermediário, e o valor cresce menos do que o peso.** Os gráficos usam as `r n_fmt(n_populacao / 1e6, 1)` milhões de remessas aproveitadas, e não só a amostra dos modelos.
+
+Cada gráfico tem duas linhas. **Sem fator**, cada remessa do arquivo conta uma vez, que é o retrato visto pelos modelos. **Com fator**, cada uma conta pelo número de remessas que representa, o que estima o total dos Estados Unidos.
+
+## O caminhão predomina entre `r n_fmt(eda$limites_peso[3])` e `r n_fmt(tail(eda$limites_peso, 1))` libras
+
+Pacotes muito leves raramente vão de caminhão. A proporção chega a `r .pct(pico$sem)` na faixa de `r pico$rotulo` libras e cai para `r .pct(ultima$sem)` acima de `r n_fmt(tail(eda$limites_peso, 1))` libras, onde outros meios ganham espaço (@fig-caminhao-peso). Com o fator, a diferença maior está nos pacotes de até `r n_fmt(eda$limites_peso[1])` libras: `r .pct(faixas$com[1])` vão de caminhão, contra `r .pct(faixas$sem[1])` sem o fator.
+
+```{r}
+#| label: fig-caminhao-peso
+#| fig-height: 2.55
+#| fig-cap: "Proporção de remessas que vão de caminhão, por faixa de peso, com e sem o fator de ponderação"
+eixo_faixas <- ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 30, hjust = 1))
+ggplot2::ggplot(series_fator(faixas, "sem", "com"), ggplot2::aes(rotulo, y, colour = serie, group = serie)) +
+  ggplot2::geom_line(linewidth = 0.8) + ggplot2::geom_point(size = 1.8) +
+  ggplot2::scale_colour_manual(values = COR_SERIE) +
+  ggplot2::scale_y_continuous(limits = c(0, 1), labels = scales::label_percent(decimal.mark = ",")) +
+  rotulos_cfs("O caminhão perde espaço nas cargas muito leves e nas muito pesadas",
+              "Remessas que vão de caminhão próprio ou contratado.", FONTE_PUMS,
+              x = "Peso da remessa (libras)", y = "Vão de caminhão", colour = NULL) +
+  tema_cfs() + eixo_faixas
+```
+
+## O valor cresce com o peso, mas perde força nas cargas mais pesadas
+
+A remessa mediana de até `r n_fmt(eda$limites_peso[1])` libras vale US\$ `r n_fmt(faixas$sem_fator[1])`. Na faixa de `r penultima$rotulo` libras, vale US\$ `r n_fmt(penultima$sem_fator)` (@fig-valor-peso). Acima disso, o valor mediano é menor, de US\$ `r n_fmt(ultima$sem_fator)`. Com o fator, ele quase não muda entre essas duas faixas: US\$ `r n_fmt(penultima$com_fator)` e US\$ `r n_fmt(ultima$com_fator)`.
+
+```{r}
+#| label: fig-valor-peso
+#| fig-height: 2.55
+#| fig-cap: "Valor mediano da remessa, por faixa de peso, com e sem o fator de ponderação"
+ggplot2::ggplot(series_fator(faixas, "sem_fator", "com_fator"), ggplot2::aes(rotulo, y, colour = serie, group = serie)) +
+  ggplot2::geom_line(linewidth = 0.8) + ggplot2::geom_point(size = 1.8) +
+  ggplot2::scale_colour_manual(values = COR_SERIE) +
+  ggplot2::scale_y_log10(labels = scales::label_number(big.mark = ".", decimal.mark = ",")) +
+  rotulos_cfs("Nas cargas mais pesadas, o valor deixa de acompanhar o peso",
+              "Mediana. Cada marca do eixo vertical vale dez vezes a anterior.", FONTE_PUMS,
+              x = "Peso da remessa (libras)", y = "Valor mediano (US$)", colour = NULL) +
+  tema_cfs() + eixo_faixas
+```
+
+Esses dois padrões orientaram os modelos. O peso precisa entrar nos dois, e a relação dele com o valor não é a mesma para todo tipo de carga.

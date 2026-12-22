@@ -1,0 +1,18 @@
+# Apêndice B — Tratamentos de rotina
+
+Nenhum destes passos altera o valor, o peso ou a distância informados. Eles conferem o arquivo e acrescentam colunas.
+
+| Tratamento | O que foi feito | Por quê |
+|:-----------|:----------------|:--------|
+| Conferência do arquivo | Nomes e ordem das 18 colunas comparados ao esperado; total de linhas conferido depois da carga | Uma coluna trocada mudaria tudo sem avisar |
+| Códigos como texto | Estados, áreas, setor, mercadoria e modal lidos como texto, com largura conferida | Preserva zeros à esquerda |
+| Unidades | Peso também em toneladas e distância também em quilômetros | Facilita a leitura no Brasil |
+| Dados agrupados | Marcadas as remessas com mercadoria ou origem agrupada pelo Census | Permite retirá-las quando necessário |
+| Exportação e mesma área | Marcadas as exportações e as remessas dentro da mesma área | Apoio à exploração |
+| Valores no limite | Marcados os valores e fatores no teto da pesquisa | O número real pode ser maior |
+| Fator menor que 1 | Marcadas as remessas com fator abaixo de 1 | Conferência da ponderação |
+| Valor por peso fora do comum | Marcadas as remessas com razão extrema para a sua mercadoria | Conferência, sem exclusão |
+
+: Tratamentos aplicados à base {#tbl-tratamentos}
+
+As marcações serviram para conferência. Só as retiradas da @tbl-fluxo mudaram as remessas usadas nos modelos.

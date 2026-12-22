@@ -1,0 +1,125 @@
+---
+title: "Quais cargas vão de caminhão e quanto elas valem"
+subtitle: "O que 37 milhões de remessas dos Estados Unidos dizem a um operador logístico"
+author:
+  - name: "Gabriel Alves Silva (líder)"
+  - name: "Gustavo Boat"
+  - name: "Mirella Garcia"
+date: "2026-12-21"
+date-format: "DD/MM/YYYY"
+lang: pt
+toc: true
+toc-depth: 2
+toc-title: "Conteúdo"
+bibliography: referencias.bib
+format:
+  typst:
+    template-partials:
+      - typst-template.typ
+      - biblio.typ
+    font-paths:
+      - fontes
+    papersize: a4
+    fig-width: 6.5
+    fig-height: 3.4
+    fig-dpi: 200
+    fig-format: png
+execute:
+  echo: false
+  warning: false
+  message: false
+knitr:
+  opts_chunk:
+    dev: "ragg_png"
+---
+
+```{r}
+#| label: setup
+#| include: false
+# Unico bloco que carrega dados e ajusta os modelos; as secoes so usam os
+# objetos daqui. O relatorio le apenas dados/processados/.
+source(here::here("R", "10-comum.R"))
+source(here::here("R", "20-linear.R"))
+source(here::here("R", "30-logistica.R"))
+registrar_fontes_cfs()
+
+cfg <- config::get(file = here::here("config.yml"))
+set.seed(cfg$semente)
+dados <- readRDS(here::here("dados", "processados", "base_modelagem.rds"))
+eda <- readRDS(here::here("dados", "processados", "agregados_eda.rds"))
+
+lin <- calcular_linear(dados, cfg)
+logi <- calcular_logistica(dados, cfg)
+g_lin <- graficos_linear(lin)
+g_log <- graficos_logistica(logi)
+
+# Valores citados em mais de uma secao
+te <- logi$teste
+pf <- logi$perfis
+n_teste <- nrow(dados$teste)
+n_treino <- nrow(dados$treino)
+fluxo_de <- function(nome) dados$fluxo[dados$fluxo$etapa == nome, ]
+n_total <- fluxo_de("Arquivo do Census")$restam
+n_populacao <- fluxo_de("Meio de transporte desconhecido")$restam
+
+# Proporcao de caminhao e valor tipico por faixa de peso, com e sem fator
+faixas <- local({
+  l <- eda$limites_peso
+  nomes <- c(paste("até", n_fmt(l[1])),
+             paste(n_fmt(head(l, -1)), "a", n_fmt(tail(l, -1))),
+             paste("mais de", n_fmt(tail(l, 1))))
+  merge(eda$peso, eda$valor, by = "faixa") |>
+    dplyr::arrange(faixa) |>
+    dplyr::mutate(rotulo = factor(nomes[faixa], nomes),
+                  sem = linhas_caminhao / linhas, com = remessas_caminhao / remessas)
+})
+peso_ind <- lin$efeito_peso[grepl("^Indústria", lin$efeito_peso$setor), ]
+peso_max <- lin$efeito_peso[which.max(lin$efeito_peso$pct), ]
+peso_min <- lin$efeito_peso[which.min(lin$efeito_peso$pct), ]
+n_faixas <- nrow(faixas)
+pico <- faixas[which.max(faixas$sem), ]
+ultima <- faixas[n_faixas, ]
+penultima <- faixas[n_faixas - 1, ]
+```
+
+{{< include secoes/00-sumario.qmd >}}
+
+{{< include secoes/01-problema.qmd >}}
+
+{{< include secoes/02-dados.qmd >}}
+
+{{< include secoes/03-preparacao.qmd >}}
+
+{{< include secoes/04-exploracao.qmd >}}
+
+# Seção 5 — Modelos
+
+{{< include secoes/05a-linear.qmd >}}
+
+{{< include secoes/05b-logistica.qmd >}}
+
+{{< include secoes/06-limitacoes.qmd >}}
+
+{{< include secoes/07-recomendacoes.qmd >}}
+
+# Referências {.unnumbered}
+
+```{=typst}
+#bibliography("referencias.bib", title: none)
+```
+
+{{< include secoes/apA-dicionario.qmd >}}
+
+{{< include secoes/apB-tratamentos.qmd >}}
+
+# Apêndice C — Diagnóstico dos modelos
+
+{{< include secoes/apC-linear.qmd >}}
+
+{{< include secoes/apC-logistica.qmd >}}
+
+{{< include secoes/apD-devolutivas.qmd >}}
+
+{{< include secoes/apE-ficha-tecnica.qmd >}}
+
+{{< include secoes/apF-autoria.qmd >}}

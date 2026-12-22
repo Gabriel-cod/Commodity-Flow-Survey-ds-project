@@ -1,0 +1,13 @@
+# Seção 7 — Recomendações
+
+**Comece pela triagem de frete rodoviário, que é onde o modelo já supera a alternativa simples.** As duas primeiras recomendações podem ser aplicadas agora; as demais preparam o próximo passo.
+
+1. **Usar o modelo de caminhão como triagem, com ponto de corte de `r .num(logi$limiar, 2)`.** Ofereça frete rodoviário quando a probabilidade estimada for igual ou maior. No teste, o modelo reconheceu `r round(100 * te$sens)` de cada 100 remessas de caminhão. O custo dos erros foi de `r .mil(te$custo_modelo)` unidades por mil remessas, contra `r .mil(te$custo_todas)` de quem oferece a todas (@tbl-log-teste). Antes de adotar, confirme quanto custa cada erro na empresa: a @tbl-log-sensib mostra o ponto de corte para outras proporções.
+
+2. **Tratar o valor previsto como faixa, não como cotação de seguro.** O valor real ficou entre a previsão dividida por `r n_fmt(lin$teste$fator, 1)` e multiplicada por `r n_fmt(lin$teste$fator, 1)` em `r n_fmt(lin$teste$pct_dentro)`% das remessas do teste (Seção 5, "Erro em remessas novas"). Use a faixa para planejar a cobertura e peça o valor declarado para fechar o contrato.
+
+3. **Analisar à parte as remessas acima de `r n_fmt(tail(eda$limites_peso, 1))` libras.** Nelas, a proporção de caminhão cai para `r .pct(ultima$sem)`, e o modelo não acompanha (@fig-caminhao-peso). Até haver um modelo próprio, a decisão deve ser de um analista.
+
+4. **Registrar o custo do frete, quem envia e o meio de transporte detalhado.** São as informações que faltaram neste estudo (Seção 6). Com elas, a RotaCerta poderá medir em dinheiro o ganho da triagem e testar o modelo com os próprios clientes.
+
+5. **Prever cada meio de transporte separadamente no próximo estudo.** O modelo atual responde só "caminhão ou não", e quase todo "não" é encomenda (@tbl-log-modal). Um modelo com vários resultados possíveis, que inclua o tipo de mercadoria, pode apoiar a escolha entre caminhão, trem e avião.

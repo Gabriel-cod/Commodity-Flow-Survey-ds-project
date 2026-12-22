@@ -1,0 +1,93 @@
+**O modelo de valor acerta a ordem de grandeza, e o de caminhão separa bem quem usa esse transporte.** O primeiro prevê quanto vale a remessa; o segundo, se ela vai de caminhão. Os dois foram escolhidos só com o treino e medidos no teste.
+
+## Valor típico de uma remessa (regressão linear)
+
+```{r}
+#| label: lin-setup
+#| include: false
+# Auxiliar para pegar uma linha de lin$coeficientes e formatar % e IC 95%
+coef_linha <- function(termo, fator_log = 1) {
+  d <- dplyr::filter(lin$coeficientes, term == termo)
+  pct <- function(b) 100 * (exp(b * fator_log) - 1)
+  list(est = pct(d$estimate), inf = pct(d$conf.low), sup = pct(d$conf.high))
+}
+fmt_dir <- function(x) if (x >= 0) "maior" else "menor"
+fmt_pct_abs <- function(x) n_fmt(abs(x), 1)
+
+c_dist <- coef_linha("ln_dist", log(2))
+c_aereo <- coef_linha("modalAéreo")
+c_encomenda <- coef_linha("modalEncomenda")
+c_temp <- coef_linha("temperaturaSim")
+c_perig <- coef_linha("perigosaSim")
+
+cv_escolhido <- dplyr::filter(lin$cv, modelo == lin$escolhido)
+nome_modelo <- c(
+  nulo = "Nulo (prevê sempre a média)",
+  inicial = "Inicial (peso, modal e setor)",
+  ampliado = "Ampliado (+ distância, carga perigosa e temperatura)",
+  modificado = "Com interação (ampliado + peso × setor)"
+)
+exemplo <- 1000
+```
+
+Peso, modal, setor, distância, carga perigosa e temperatura explicam, juntos, `r n_fmt(100 * lin$ajuste$r2, 0)`% da variação do valor das remessas. Em remessas novas, o modelo erra o valor por um fator de cerca de `r n_fmt(lin$teste$fator, 1)`, para mais ou para menos.
+
+### Escolha do modelo
+
+Comparamos quatro modelos por validação cruzada [@islr; @rsample]: o treino é dividido em `r cfg$k_folds` partes, e cada parte é prevista por um modelo que não a viu. As partes são as mesmas para os quatro. A @tbl-lin-cv mostra o RMSE, que é o tamanho típico do erro. Ele está em logaritmo, e quanto menor, melhor.
+
+```{r}
+#| label: tbl-lin-cv
+#| tbl-cap: "O modelo com interação entre peso e setor tem o menor erro na validação cruzada"
+lin$cv |>
+  dplyr::transmute(
+    Modelo = nome_modelo[modelo],
+    `RMSE médio` = n_fmt(rmse_medio, 4),
+    `Erro-padrão` = n_fmt(rmse_ep, 4)
+  ) |>
+  knitr::kable(align = "lrr")
+```
+
+Escolhemos o modelo mais simples cujo erro fica a até um erro-padrão do menor. Aqui, é o próprio modelo de menor erro, **`r tolower(nome_modelo[[lin$escolhido]])`**: nele, a relação entre peso e valor pode ser diferente em cada setor.
+
+### O que acompanha um valor maior ou menor
+
+**O modal aéreo é a característica que mais se destaca.** Uma remessa aérea tem valor típico `r fmt_pct_abs(c_aereo$est)`% `r fmt_dir(c_aereo$est)` do que uma de caminhão com o mesmo peso, setor e distância (IC 95%: `r ic_pct(c_aereo$inf, c_aereo$sup)`). Carga perigosa, ao contrário, tem valor típico `r fmt_pct_abs(c_perig$est)`% `r fmt_dir(c_perig$est)` do que a comum, mantido o resto (IC 95% da diferença: `r ic_pct(c_perig$inf, c_perig$sup)`). A @tbl-lin-coef reúne essas e as demais comparações, e a tabela completa está no Apêndice C.
+
+```{r}
+#| label: tbl-lin-coef
+#| tbl-cap: "Diferença no valor típico, mantidas as demais características"
+local({
+  l <- list(
+    "Aéreo, comparado a caminhão" = c_aereo,
+    "Encomenda, comparada a caminhão" = c_encomenda,
+    "Com o dobro da distância" = c_dist,
+    "Com temperatura controlada, comparada a sem" = c_temp,
+    "Perigosa, comparada a não perigosa" = c_perig
+  )
+  tibble::tibble(
+    Remessa = names(l),
+    `Diferença (%)` = purrr::map_chr(l, \(x) n_fmt(x$est, 1)),
+    `IC 95%` = purrr::map_chr(l, \(x) ic_pct(x$inf, x$sup))
+  )
+}) |> knitr::kable(align = "lrr")
+```
+
+A relação entre peso e valor muda conforme o setor (@fig-lin-peso). No setor de `r tolower(peso_max$setor)`, a remessa com o dobro do peso tem valor típico `r n_fmt(peso_max$pct, 1)`% maior (IC 95%: `r ic_pct(peso_max$pct_inf, peso_max$pct_sup)`). Em `r tolower(peso_min$setor)`, a diferença é de `r n_fmt(peso_min$pct, 1)`% (IC 95%: `r ic_pct(peso_min$pct_inf, peso_min$pct_sup)`).
+
+```{r}
+#| label: fig-lin-peso
+#| fig-height: 2.9
+#| fig-cap: "Diferença no valor típico entre remessas com o dobro do peso, por setor"
+g_lin$peso_setor
+```
+
+Essas comparações descrevem o que aparece junto nos dados. Elas não dizem que trocar o modal ou o peso mudaria o valor da carga.
+
+### Erro em remessas novas
+
+**O valor real costuma ficar entre a previsão dividida por `r n_fmt(lin$teste$fator, 1)` e a previsão multiplicada por `r n_fmt(lin$teste$fator, 1)`.** Essa faixa cobriu `r n_fmt(lin$teste$pct_dentro, 1)`% das remessas do teste. Para uma previsão de US\$ `r n_fmt(exemplo)`, por exemplo, ela vai de US\$ `r n_fmt(exemplo / lin$teste$fator)` a US\$ `r n_fmt(exemplo * lin$teste$fator)`. Sem o modelo, prevendo sempre a média, o fator seria de `r n_fmt(lin$teste$fator_nulo, 1)`.
+
+Em logaritmo, o RMSE no teste foi de `r n_fmt(lin$teste$rmse_teste, 4)`, contra `r n_fmt(lin$teste$rmse_nulo, 4)` do modelo nulo. Ele ficou próximo ao da validação cruzada (`r n_fmt(cv_escolhido$rmse_medio, 4)`), sinal de que o modelo funciona em remessas novas tão bem quanto nas usadas para construí-lo.
+
+No treino, o R² é de `r n_fmt(lin$ajuste$r2, 3)` e o erro-padrão residual (RSE), de `r n_fmt(lin$ajuste$rse, 3)`. Os resíduos têm mais valores extremos do que o modelo supõe: `r n_fmt(lin$diagnostico_resumo$studentizado_3)` remessas ficaram muito longe do previsto. O Apêndice C mostra o diagnóstico completo.

@@ -1,0 +1,85 @@
+```{r}
+#| label: avaliacao-final-logistica
+#| include: false
+# O teste e usado uma unica vez, dentro de calcular_logistica -> avaliacao_final.
+sc <- logi$sensibilidade_custo
+rc_de <- function(termo) logi$rc[logi$rc$term == termo, ]
+rt <- rc_de("temperaturaSim")
+rp <- rc_de("ln_peso")
+rd <- rc_de("ln_dist")
+rm_ <- rc_de("setorMineração e extração")
+```
+
+## Quem vai de caminhão (regressão logística)
+
+A cada 100 remessas efetivamente transportadas por caminhão, o modelo reconhece `r round(100 * te$sens)` remessas. Nas `r .mil(n_teste)` remessas de teste, que não foram utilizadas no ajuste do modelo, o custo associado aos erros é de `r .mil(te$custo_modelo)` unidades por mil remessas. Em contrapartida, caso o cliente disponibilizasse caminhão para todas as remessas, esse custo seria de `r .mil(te$custo_todas)` unidades por mil remessas. Com o modelo, o custo dos erros é, portanto, `r .pct(1 - te$custo_modelo / te$custo_todas)` menor.
+
+Cada tipo de erro tem um peso diferente. Indicar caminhão para uma remessa que não segue por essa modalidade custa `r cfg$custo_fp` unidade, pelo esforço comercial ou pela reserva desnecessária do veículo. Deixar de reconhecer uma remessa que segue de caminhão custa `r cfg$custo_fn` unidades, pela venda de frete perdida.
+
+### Características associadas ao transporte por caminhão
+
+A @tbl-log-rc mostra as razões de chances do modelo: valores acima de 1 indicam chance maior de ir de caminhão, e abaixo de 1, chance menor, mantido o resto. As razões de chances dos setores comparam cada setor com o comércio atacadista.
+
+```{r}
+#| label: tbl-log-rc
+#| tbl-cap: "Remessas com temperatura controlada e mais pesadas têm chance maior de ir de caminhão"
+knitr::kable(tabela_rc_cliente(logi), align = "lrr")
+```
+
+Remessas com temperatura controlada têm chance de ir de caminhão igual a `r .num(rt$rc, 1)` vezes a das demais, mantido o resto (IC 95%: `r .num(rt$rc_inf, 1)` a `r .num(rt$rc_sup, 1)`). Remessas com o dobro do peso têm chance `r .pct(rp$rc - 1)` maior (IC 95%: `r .pct(rp$rc_inf - 1)` a `r .pct(rp$rc_sup - 1)`), e remessas com o dobro da distância têm chance `r .pct(1 - rd$rc)` menor (IC 95%: `r .pct(1 - rd$rc_sup)` a `r .pct(1 - rd$rc_inf)`).
+
+Na comparação entre setores, a mineração e extração tem a menor chance de ir de caminhão em relação ao comércio atacadista (razão de chances `r .num(rm_$rc, 3)`; IC 95%: `r .num(rm_$rc_inf, 3)` a `r .num(rm_$rc_sup, 3)`).
+
+### Probabilidade estimada para perfis de remessa
+
+A razão de chances, isoladamente, não indica quanto varia a probabilidade, pois essa variação depende do ponto de partida. A @tbl-log-perfis mostra quatro remessas concretas.
+
+```{r}
+#| label: tbl-log-perfis
+#| tbl-cap: "A temperatura controlada, no atacado, e o maior peso, na indústria, estão associados a probabilidade maior de ir de caminhão"
+knitr::kable(tabela_perfis_cliente(logi), align = "llrr")
+```
+
+Uma remessa do comércio atacadista, de `r .mil(pf$peso_lb[1])` libras, a `r pf$dist_km[1]` km e com valor de US\$ `r .mil(pf$valor_usd[1])`, tem probabilidade estimada de `r .pct(pf$prob[1], 1)` (IC 95%: `r .pct(pf$prob_inf[1], 1)` a `r .pct(pf$prob_sup[1], 1)`) de ir de caminhão; com temperatura controlada, mantido o resto, a probabilidade é de `r .pct(pf$prob[2], 1)` (IC 95%: `r .pct(pf$prob_inf[2], 1)` a `r .pct(pf$prob_sup[2], 1)`). Uma remessa da indústria de transformação, a `r pf$dist_km[3]` km e com valor de US\$ `r .mil(pf$valor_usd[3])`, tem probabilidade de `r .pct(pf$prob[3], 1)` (IC 95%: `r .pct(pf$prob_inf[3], 1)` a `r .pct(pf$prob_sup[3], 1)`) com `r .mil(pf$peso_lb[3])` libras e de `r .pct(pf$prob[4], 1)` (IC 95%: `r .pct(pf$prob_inf[4], 1)` a `r .pct(pf$prob_sup[4], 1)`) com `r .mil(pf$peso_lb[4])` libras, mantido o resto.
+
+### Critério de decisão: quando indicar caminhão
+
+Para classificar uma remessa como de caminhão, é necessário definir a probabilidade a partir da qual o modelo indica caminhão: o limiar. Testamos todos os limiares usando apenas os dados de treino e escolhemos o de menor custo, `r .num(logi$limiar, 2)` (@fig-log-custo).
+
+```{r}
+#| label: fig-log-custo
+#| fig-cap: "O custo dos erros por mil remessas, em cada limiar, nas previsões de validação cruzada do treino"
+#| fig-width: 7
+#| fig-height: 2.7
+#| out-width: 80%
+g_log$custo
+```
+
+Se, para a empresa, o custo de deixar de reconhecer uma remessa de caminhão for diferente, o limiar também muda (@tbl-log-sensib). Com proporções de custo de `r min(sc$razao)` para `r cfg$custo_fp` até `r max(sc$razao)` para `r cfg$custo_fp`, o limiar varia de `r .num(max(sc$limiar), 2)` a `r .num(min(sc$limiar), 2)`. O modelo passa a reconhecer de `r round(100 * min(sc$sens))` a `r round(100 * max(sc$sens))` em cada 100 remessas de caminhão, mas identifica corretamente menos das que não vão de caminhão: de `r round(100 * max(sc$spec))` a `r round(100 * min(sc$spec))` em cada 100. Esses valores vêm da validação cruzada do treino, por isso diferem um pouco dos valores do teste.
+
+```{r}
+#| label: tbl-log-sensib
+#| tbl-cap: "Quanto maior o custo de deixar de reconhecer um caminhão, menor o limiar e menor o acerto entre as remessas que não vão de caminhão"
+knitr::kable(tabela_sensib_cliente(logi), align = "lrrr")
+```
+
+### Desempenho em remessas de teste
+
+A @tbl-log-conf e a @tbl-log-teste apresentam o desempenho do modelo nas `r .mil(n_teste)` remessas de teste, com o limiar de `r .num(logi$limiar, 2)`.
+
+```{r}
+#| label: tbl-log-conf
+#| tbl-cap: "O modelo reconhece a maior parte das remessas de teste que foram de caminhão"
+knitr::kable(matriz_confusao_cliente(logi),
+             format.args = list(big.mark = ".", decimal.mark = ","))
+```
+
+```{r}
+#| label: tbl-log-teste
+#| tbl-cap: "O modelo supera a referência de classificar todas as remessas na categoria mais comum e gera menor custo do que as regras sem modelo"
+knitr::kable(tabela_teste_cliente(logi), align = "lr")
+```
+
+De cada 100 remessas que o modelo indica como de caminhão, `r round(100 * te$precision)` vão de fato de caminhão. De cada 100 remessas que não vão de caminhão, o modelo identifica corretamente `r round(100 * te$spec)`. A acurácia do modelo é de `r .pct(te$accuracy, 1)`, contra `r .pct(te$acuracia_regua, 1)` de um critério que classificasse todas as remessas na categoria mais comum. Foram `r .mil(te$fn)` remessas de caminhão não reconhecidas e `r .mil(te$fp)` apontadas como caminhão sem terem ido de caminhão. Com o limiar escolhido, o custo dos erros fica em `r .mil(te$custo_modelo)` por mil remessas, contra `r .mil(te$custo_todas)` se o cliente oferecesse caminhão a todas e `r .mil(te$custo_nenhuma)` se não oferecesse a nenhuma.
+
+**O modelo não serve para cargas muito pesadas.** Para ele, a probabilidade de caminhão só cresce com o peso. Nos dados, ela cai acima de `r n_fmt(tail(eda$limites_peso, 1))` libras (@fig-caminhao-peso). Nessa faixa, a decisão deve ser analisada à parte.

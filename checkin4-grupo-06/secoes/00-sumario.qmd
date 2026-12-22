@@ -1,0 +1,23 @@
+# Sumário executivo
+
+**A RotaCerta consegue saber, antes de vender o frete, quais remessas têm mais chance de ir de caminhão. Já o valor da carga só pode ser estimado em faixas largas, que não servem como cotação de seguro.** Chegamos a isso com os dados de uma pesquisa oficial sobre transporte de cargas nos Estados Unidos, de 2022. Os dois modelos foram testados em `r n_fmt(n_teste)` remessas que não participaram da sua construção.
+
+**O que encontramos**
+
+1. **O modelo reconhece `r round(100 * te$sens)` de cada 100 remessas que vão de caminhão.** Usá-lo para decidir a quem oferecer frete custa `r .pct(1 - te$custo_modelo / te$custo_todas)` menos em erros do que oferecer a todas. *Confiança: alta para separar caminhão de encomenda. De cada 100 remessas que o modelo indica, `r round(100 * (1 - te$precision))` não vão de caminhão.*
+
+2. **Carga com temperatura controlada costuma ir de caminhão.** No atacado, uma remessa de `r .mil(pf$peso_lb[2])` libras a `r pf$dist_km[2]` km tem probabilidade de `r .pct(pf$prob[2])` de ir de caminhão, contra `r .pct(pf$prob[1])` sem controle de temperatura. *Confiança: alta, com margem de erro menor que um ponto percentual.*
+
+3. **O valor previsto é uma ordem de grandeza.** O valor real costuma ficar entre a previsão dividida por `r n_fmt(lin$teste$fator, 1)` e a previsão multiplicada por `r n_fmt(lin$teste$fator, 1)`. Isso valeu para `r round(lin$teste$pct_dentro)` de cada 100 remessas do teste. *Confiança: alta quanto ao tamanho do erro, que é grande.*
+
+4. **Quem pesa o dobro não vale o dobro na maioria dos setores.** Na indústria, a remessa com o dobro do peso tem valor típico `r n_fmt(peso_ind$pct)`% maior; no de `r tolower(peso_max$setor)`, `r n_fmt(peso_max$pct)`% maior. *Confiança: alta na indústria e no atacado, menor na mineração, que tem poucas remessas.*
+
+5. **Acima de `r n_fmt(tail(eda$limites_peso, 1))` libras, o caminhão perde espaço.** Só `r .pct(ultima$sem)` dessas remessas vão de caminhão, contra `r .pct(pico$sem)` na faixa em que ele é mais comum. *Confiança: média. O nosso modelo não acompanha essa queda.*
+
+**O que recomendamos**
+
+- Usar o modelo como triagem para oferecer frete rodoviário e reservar frota.
+- Pedir o valor declarado antes de fechar o seguro. O valor previsto serve para planejar.
+- Analisar à parte as remessas acima de `r n_fmt(tail(eda$limites_peso, 1))` libras.
+- Passar a registrar o custo do frete, quem envia e o meio de transporte detalhado.
+- Prever cada meio de transporte separadamente no próximo estudo, com o tipo de mercadoria.

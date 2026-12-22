@@ -1,0 +1,20 @@
+# Apêndice D — O que mudou com as devolutivas
+
+As notas dos Check-ins 1 e 2 foram 5 de 5. A devolutiva do Check-in 1 não pediu correções. As demais, e onde foram atendidas, estão abaixo.
+
+| Check-in | Apontamento | O que mudou | Onde |
+|:-----|:----------------|:----------------|:------|
+| 2 | Texto longo e tabelas demais | Corpo mais curto; detalhes nos apêndices | Todo o relatório |
+| 2 | Resumo na abertura e conteúdo clicável | Sumário executivo de uma página e índice com links | Abertura |
+| 2 | Categorias em inglês e campos "a confirmar" | Categorias em português; nenhum campo em aberto | Seções 2 a 5 |
+| 3 | Linguagem de causa e efeito | Resultados descritos como associação | Seção 5 |
+| 3 | Intervalo de confiança longe da estimativa | Intervalo na mesma frase ou linha da estimativa | Seção 5 |
+| 3 | Limitações misturadas e ruído do Census ausente | Limitações dos dados separadas das dos modelos; ruído explicado | Seções 3 e 6 |
+| 3 | Conclusão genérica | Erro no teste em palavras e recomendações ligadas às evidências | Seções 5 e 7 |
+| 3 | Código concentrado em uma pessoa | Um modelo para cada integrante | Apêndice F |
+
+: Apontamentos das devolutivas e correções {#tbl-devolutivas}
+
+O grupo também corrigiu um erro próprio. No Check-in 3, o ponto de corte do modelo de caminhão foi escolhido depois de olhar o teste. Agora ele é escolhido só com o treino, pelo custo dos erros, e passou de `r .num(0.4, 1)` para `r .num(logi$limiar, 2)`.
+
+As remessas de teste são as mesmas do Check-in 3, e o grupo já tinha visto resultados nelas. Por isso, o erro medido no teste pode ser um pouco otimista. A validação cruzada, feita só no treino, chegou a valores muito próximos.

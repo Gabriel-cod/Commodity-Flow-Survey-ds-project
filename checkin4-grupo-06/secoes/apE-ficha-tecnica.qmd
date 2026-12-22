@@ -1,0 +1,29 @@
+# Apêndice E — Ficha técnica
+
+## Como refazer
+
+1. Abra `checkin4-grupo-06.Rproj` e renderize `relatorio.qmd`. O relatório lê só `dados/processados/`, que já vem no pacote, e refaz os modelos e todos os números.
+2. Para refazer também a base, rode `R/00-baixar-dados.R` e depois `R/01-gerar-base.R`. O primeiro baixa o arquivo do Census, de 2,8 GB. Este passo usa ainda os pacotes `duckdb`, `DBI` e `dbplyr`.
+
+A semente (`r cfg$semente`), o tamanho da amostra, as partes da validação cruzada e os custos dos erros ficam em `config.yml`.
+
+## Programas e pacotes
+
+O relatório foi feito em R [@r] com Quarto [@quarto]. A validação cruzada usa rsample [@rsample]; as métricas, yardstick [@yardstick]; as comparações entre setores e perfis, marginaleffects [@marginaleffects].
+
+```{r}
+#| label: tbl-pacotes
+#| tbl-cap: "Versões usadas nesta renderização"
+local({
+  s <- sessionInfo()
+  versoes <- c(stats::setNames(as.character(getRversion()), "R"),
+               vapply(PACOTES, \(p) as.character(utils::packageVersion(p)), character(1)))
+  metade <- ceiling(length(versoes) / 2)
+  n <- c(names(versoes), rep("", 2 * metade - length(versoes)))
+  v <- c(unname(versoes), rep("", 2 * metade - length(versoes)))
+  a <- seq_len(metade)
+  knitr::kable(tibble::tibble(Pacote = n[a], `Versão` = v[a], `Pacote ` = n[-a], `Versão ` = v[-a]))
+})
+```
+
+Renderizado com `r R.version.string`, na plataforma `r sessionInfo()$platform`, em `r sessionInfo()$running`.

@@ -1,0 +1,34 @@
+# Seção 2 — Dados
+
+**Usamos `r n_fmt(n_total / 1e6, 1)` milhões de remessas reais, enviadas em 2022 por cerca de 50 mil estabelecimentos dos Estados Unidos.** Elas vêm da *Commodity Flow Survey* (CFS), pesquisa feita a cada cinco anos pelo Census Bureau e pelo Bureau of Transportation Statistics [@cfs2022pums; @cfs2022guia].
+
+Cada linha do arquivo é uma remessa: o que foi enviado, de onde, para onde, quanto pesava, quanto valia e como foi transportado. A pesquisa cobre mineração, indústria, atacado e parte do varejo e dos serviços. Ela traz também um fator de ponderação, que diz quantas remessas do país cada linha representa.
+
+A @tbl-variaveis mostra as características usadas nos modelos. O dicionário completo está no Apêndice A.
+
+```{r}
+#| label: tbl-variaveis
+#| tbl-cap: "As oito características usadas nos modelos e o que é típico na amostra"
+local({
+  a <- dplyr::bind_rows(dados$treino, dados$teste)
+  mediana <- function(x) n_fmt(exp(median(x)))
+  sim <- function(x) paste0(.pct(mean(x == "Sim"), 1), " das remessas")
+  comum <- function(x) {
+    p <- sort(prop.table(table(x)), decreasing = TRUE)
+    paste0(names(p)[1], " (", .pct(p[[1]]), ")")
+  }
+  tibble::tribble(
+    ~`Característica`, ~`O que é`, ~`Típico na amostra`, ~`Usada para prever`,
+    "Valor", "Valor da remessa, em dólares", paste("US$", mediana(a$ln_valor), "(mediana)"), "Caminhão",
+    "Peso", "Peso da remessa, em libras (1 lb = 0,45 kg)", paste(mediana(a$ln_peso), "lb (mediana)"), "Valor e caminhão",
+    "Distância", "Linha reta entre origem e destino", paste(mediana(a$ln_dist), "km (mediana)"), "Valor e caminhão",
+    "Setor", "Atividade de quem envia, em 7 grupos", comum(a$setor), "Valor e caminhão",
+    "Modal", "Meio de transporte, em 6 grupos", comum(a$modal), "Valor",
+    "Carga perigosa", "Produto classificado como perigoso", sim(a$perigosa), "Valor e caminhão",
+    "Temperatura", "Transporte com temperatura controlada", sim(a$temperatura), "Valor e caminhão",
+    "Vai de caminhão", "Caminhão próprio ou contratado", sim(a$caminhao), "É a resposta da pergunta 2"
+  )
+}) |> knitr::kable()
+```
+
+"Modal" é o termo do setor para meio de transporte. Ele não entra na previsão de caminhão porque é a própria resposta.

@@ -1,0 +1,20 @@
+# Parametros do relatorio. Nada disso fica fixo no codigo.
+default:
+  semente: 2026
+  # base de modelagem
+  tamanho_amostra: 100000
+  prop_treino: 0.7
+  # validacao cruzada
+  k_folds: 10
+  # custo de cada erro do classificador (unidades relativas)
+  custo_fn: 2
+  custo_fp: 1
+  razoes_custo: [1, 2, 3, 5]
+  # usados so por R/00-baixar-dados.R e R/01-gerar-base.R
+  caminhos:
+    raw: "dados/brutos/cfs_2022_pums.csv"
+    interim: "dados/interim"
+    base_tratada: "dados/interim/cfs_tratada.duckdb"
+  fonte:
+    url: "https://www2.census.gov/programs-surveys/cfs/datasets/2022/cfs_2022_pums.zip"
+    md5_csv: "1acc7e53e869de3fffccc419495f6e8d"

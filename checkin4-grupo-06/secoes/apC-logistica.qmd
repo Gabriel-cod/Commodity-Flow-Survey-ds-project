@@ -1,0 +1,68 @@
+## Regressão logística
+
+### Coeficientes estimados
+
+A @tbl-log-coef traz os coeficientes do modelo na escala do log da chance. Os mesmos resultados aparecem como razões de chances na @tbl-log-rc. Peso, distância e valor entram em logaritmo natural.
+
+```{r}
+#| label: tbl-log-coef
+#| tbl-cap: "Coeficientes do modelo, estimados com os dados de treino"
+knitr::kable(tabela_coef_apendice(logi), align = "lrrrr")
+```
+
+### Comparação com um modelo só com o peso
+
+Na validação cruzada com `r cfg$k_folds` partes, o modelo com todas as características tem AUC de `r .num(logi$cv_auc$auc[logi$cv_auc$modelo == "multipla"], 3)`, contra `r .num(logi$cv_auc$auc[logi$cv_auc$modelo == "simples"], 3)` do modelo só com o peso (@tbl-log-cvauc).
+
+```{r}
+#| label: tbl-log-cvauc
+#| tbl-cap: "O modelo com todas as características separa melhor as remessas do que o modelo só com o peso"
+knitr::kable(tabela_cvauc_apendice(logi), align = "lr")
+```
+
+### Desempenho por limiar de decisão
+
+A @fig-log-roc compara a curva ROC das previsões de validação cruzada do treino com a do teste. A @fig-log-metricas mostra como sensibilidade, especificidade e precisão variam com o limiar, nas previsões de validação cruzada do treino.
+
+```{r}
+#| label: fig-log-roc
+#| fig-cap: "A curva ROC do teste acompanha a do treino em validação cruzada"
+#| fig-width: 7
+#| fig-height: 3.3
+#| out-width: 80%
+g_log$roc
+```
+
+```{r}
+#| label: fig-log-metricas
+#| fig-cap: "Quanto maior o limiar, menos caminhões o modelo reconhece"
+#| fig-width: 7
+#| fig-height: 3.3
+#| out-width: 80%
+g_log$metricas_limiar
+```
+
+### Meios de transporte das remessas que não vão de caminhão
+
+Entre as remessas de treino que não foram de caminhão, `r .pct(logi$composicao_nao$prop[1], 1)` seguiram por encomenda, ou seja, pacotes enviados pelo correio ou por serviço de courier (@tbl-log-modal). Por isso o modelo distingue, sobretudo, remessas de caminhão de pacotes, e diz pouco sobre a escolha entre caminhão e outros meios, como avião ou ferrovia, porque esses casos são raros na base.
+
+```{r}
+#| label: tbl-log-modal
+#| tbl-cap: "Entre as remessas que não vão de caminhão, a maior parte segue por encomenda (pacotes)"
+knitr::kable(tabela_modal_apendice(logi), align = "lrr")
+```
+
+### Colinearidade e observações influentes
+
+Nenhum preditor é redundante a ponto de prejudicar a leitura dos demais: o maior GVIF ajustado é `r n_fmt(max(logi$gvif$gvif_ajustado), 2)` (@tbl-log-gvif). A medida é a de @foxmonette, e valores próximos de 1 indicam pouca sobreposição.
+
+```{r}
+#| label: tbl-log-gvif
+#| tbl-cap: "Há pouca sobreposição entre os preditores do modelo logístico"
+logi$gvif |>
+  dplyr::transmute(Preditor = rotular_termo(preditor), gl, GVIF = n_fmt(gvif, 3),
+                   `GVIF ajustado` = n_fmt(gvif_ajustado, 3)) |>
+  knitr::kable(align = "lrrr")
+```
+
+Entre as `r n_fmt(logi$influencia$n)` remessas de treino, `r n_fmt(logi$influencia$studentizado_3)` têm resíduo studentizado acima de 3 em valor absoluto e `r n_fmt(logi$influencia$alavancagem_3x)` têm alavancagem acima de três vezes a média. A maior distância de Cook é `r n_fmt(logi$influencia$cook_max, 4)`, bem abaixo de 1: nenhuma remessa sozinha muda o ajuste de forma relevante.

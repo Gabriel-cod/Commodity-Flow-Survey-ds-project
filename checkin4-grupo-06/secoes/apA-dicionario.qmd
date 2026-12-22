@@ -1,0 +1,33 @@
+# Apêndice A — Dicionário de dados
+
+O arquivo do Census tem 18 variáveis [@cfs2022guia]. A @tbl-dicionario mostra todas, com o nome original.
+
+```{r}
+#| label: tbl-dicionario
+#| tbl-cap: "As 18 variáveis do CFS 2022 PUMS"
+tibble::tribble(
+  ~`Variável`, ~`O que é`, ~Tipo,
+  "SHIPMT_ID", "Identificador da remessa", "Código",
+  "ORIG_STATE", "Estado de origem", "Código",
+  "ORIG_MA", "Área metropolitana de origem", "Código",
+  "ORIG_CFS_AREA", "Área da pesquisa em que fica a origem", "Código",
+  "DEST_STATE", "Estado de destino", "Código",
+  "DEST_MA", "Área metropolitana de destino", "Código",
+  "DEST_CFS_AREA", "Área da pesquisa em que fica o destino", "Código",
+  "SECTOR", "Setor de quem envia", "Código",
+  "SCTG", "Mercadoria principal, em dois dígitos", "Código",
+  "MODE", "Meio de transporte", "Código",
+  "SHIPMT_VALUE", "Valor da remessa", "Dólares",
+  "SHIPMT_WGHT", "Peso da remessa", "Libras",
+  "SHIPMT_DIST_GC", "Distância em linha reta (círculo máximo)", "Milhas",
+  "TEMP_CNTRL_YN", "Temperatura controlada", "Sim ou não",
+  "EXPORT_YN", "Exportação", "Sim ou não",
+  "EXPORT_CNTRY", "País ou região de destino, nas exportações", "Código",
+  "HAZMAT", "Classificação de carga perigosa", "Código",
+  "WGT_FACTOR", "Fator de ponderação: quantas remessas do país a linha representa", "Número"
+) |>
+  dplyr::mutate(`Variável` = paste0("`", `Variável`, "`")) |>
+  knitr::kable(align = "lll")
+```
+
+As variáveis dos modelos vêm destas: valor, peso e distância em logaritmo; setor; `MODE` agrupado em seis famílias de modal; carga perigosa; temperatura. O evento "vai de caminhão" corresponde aos códigos 111 e 112 de `MODE`.

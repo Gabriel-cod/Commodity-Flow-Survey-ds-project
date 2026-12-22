@@ -1,0 +1,30 @@
+# Seção 6 — Limitações
+
+**Os resultados servem para triagem e planejamento, não para cotar uma carga específica nem para explicar por que o remetente escolheu o caminhão.** Separamos o que vem dos dados do que vem dos modelos.
+
+## Limitações dos dados
+
+- **Não há custo de frete.** A pesquisa não registra quanto foi pago pelo transporte, provavelmente um dos principais motivos da escolha.
+- **O Census alterou valor e peso.** O ruído, o arredondamento e o corte dos valores muito altos acrescentam uma incerteza que os nossos intervalos não medem [@cfs2022guia].
+- **A distância é em linha reta.** A rota rodoviária é maior, sobretudo onde há serra ou água no caminho.
+- **O retrato é de 2022 e dos Estados Unidos.** Importações não entram. Antes de usar no Brasil, é preciso conferir com dados da própria RotaCerta.
+- **Não sabemos quem enviou.** Várias remessas do mesmo estabelecimento podem estar na amostra, e elas se parecem. Por isso, os intervalos de confiança podem ser mais estreitos do que deveriam.
+
+## Limitações dos modelos
+
+- **O valor é difícil de prever.** O modelo explica `r n_fmt(100 * lin$ajuste$r2)`% da variação, e o erro típico é um fator de `r n_fmt(lin$teste$fator, 1)`. Há mais erros muito grandes do que o modelo supõe (@fig-lin-qq), e a margem piora justamente nas remessas fora do comum.
+- **O modelo de caminhão separa caminhão de pacote.** `r .pct(logi$composicao_nao$prop[1])` das remessas que não foram de caminhão seguiram por encomenda (@tbl-log-modal). Sobre a escolha entre caminhão e trem ou avião, ele diz pouco.
+- **Ele erra nas cargas muito pesadas.** Para o modelo, a probabilidade de caminhão só cresce com o peso. Nos dados, ela cai acima de `r n_fmt(tail(eda$limites_peso, 1))` libras (@fig-caminhao-peso).
+- **O custo dos erros é uma suposição nossa.** Consideramos que perder uma venda custa `r cfg$custo_fn` vezes uma oferta à toa. Com outra proporção, o ponto de corte muda (@tbl-log-sensib).
+- **Os modelos não usam o fator de ponderação.** Eles valem para remessas como as do arquivo, que não têm a mesma composição do total do país (@fig-caminhao-peso).
+
+## O que se pode concluir
+
+| Este relatório permite concluir | Este relatório não permite concluir |
+|:-------------------------------|:-------------------------------|
+| Quais características acompanham o transporte por caminhão e o valor da carga | Que mudar uma característica mudaria o meio de transporte ou o valor |
+| Que o modelo separa bem caminhão de encomenda | Que ele escolhe bem entre caminhão, trem e avião |
+| A faixa de valor esperada para um tipo de remessa | O valor exato de uma remessa, para fins de seguro |
+| Qual regra de oferta custa menos, dada a proporção de custos suposta | Quanto a RotaCerta economizaria em dinheiro |
+
+: O que os resultados sustentam e o que não sustentam {#tbl-concluir}

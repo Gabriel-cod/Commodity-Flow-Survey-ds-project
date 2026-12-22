@@ -1,0 +1,15 @@
+# Apêndice F — Quem fez o quê
+
+| Integrante | O que fez |
+|:-------|:----------------------|
+| Gabriel Alves Silva (líder) | Divisão do trabalho, preparação da base, Seções 1 a 4, 6 e 7, sumário executivo, Apêndices A, B, D, E e F, e montagem do relatório |
+| Gustavo Boat | Modelo de valor da remessa: código, texto da Seção 5 e diagnóstico no Apêndice C |
+| Mirella Garcia | Modelo de caminhão: código, texto da Seção 5, detalhamento no Apêndice C e sugestões de limitações e recomendações |
+
+: Contribuição de cada integrante {#tbl-autoria}
+
+**Como nos organizamos.** O grupo combinou tudo por mensagens, sem reunião. A divisão foi feita em 16 e 17/12; Gustavo entregou a parte dele em 18/12 e Mirella, em 19/12. O código comum previsto na divisão não ficou pronto a tempo, e cada um trabalhou com uma versão provisória.
+
+**Ajustes na montagem.** Nas partes do Gustavo e da Mirella, o Gabriel retirou os trechos provisórios, unificou o visual dos gráficos, acrescentou medidas de diagnóstico e revisou o texto. Os modelos e os resultados não mudaram. As limitações e a recomendação sobre o valor da carga foram escritas pelo Gabriel, a partir dos resultados do Gustavo.
+
+**Uso de inteligência artificial.** As partes do Gabriel, incluindo código, texto e montagem, foram feitas com apoio de um assistente de IA.
